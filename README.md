@@ -72,6 +72,7 @@ Other attributes:
 | --- | --- |
 | `#id` | Poll id, used by `.poll-results` and in the database. Defaults to `poll1`, `poll2`, ... |
 | `results="hidden"` | While the poll is open the slide shows only the number of answers. Close the poll to reveal the chart. |
+| `reveal="click"` | For quiz rounds: the slide shows only the number of answers, also after the timer has closed the poll, and phones wait. The first "next" closes the poll if it is still open and shows the chart and the correct answer on screen and phones; the second "next" leaves the slide. Implies `results="hidden"`. |
 | `auto="false"` | Do not open the poll when the slide appears; open it with the V key. |
 | `time="30"` | Countdown in seconds on the slide and the phones; the poll closes by itself when the time is up. |
 

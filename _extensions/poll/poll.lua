@@ -145,7 +145,10 @@ local function poll_div(div)
     points = tonumber(a["points"]) or 1,
     time = tonumber(a["time"]) or 0,
     speed = a["speed"] == "true",
+    -- reveal="click": results and the correct answer wait for the presenter's next click
+    reveal = a["reveal"] == "click",
   }
+  if m.reveal then m.results = "hidden" end
 
   if qtype == "scale" then
     local min = tonumber(a["min"]) or 1
@@ -196,12 +199,16 @@ local function poll_div(div)
   local html = '<div class="quarto-poll" data-poll-id="' .. esc(id) .. '"'
     .. ' data-type="' .. esc(qtype) .. '"'
     .. ' data-results="' .. m.results .. '"'
+    .. (m.reveal and ' data-reveal="click"' or '')
     .. ' data-poll="' .. esc(json(m)) .. '">'
     .. '<div class="poll-question">' .. question_html .. '</div>'
     .. '<div class="poll-body">'
     .. '<div class="poll-left"><div class="poll-qr"></div><div class="poll-join"></div></div>'
     .. '<div class="poll-right"><div class="poll-status"></div><div class="poll-chart"></div></div>'
-    .. '</div></div>'
+    .. '</div>'
+    -- an empty fragment: the first "next" shows it (close and reveal), the second leaves the slide
+    .. (m.reveal and '<span class="fragment poll-reveal-step" aria-hidden="true"></span>' or '')
+    .. '</div>'
   return pandoc.RawBlock("html", html)
 end
 

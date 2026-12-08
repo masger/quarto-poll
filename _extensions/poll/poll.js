@@ -137,6 +137,9 @@
     return m.correct;
   }
 
+  /* reveal="click": the correct answer is only written once the presenter has clicked. */
+  function mayReveal(el) { return el.dataset.reveal !== 'click' || el.dataset.revealed === '1'; }
+
   async function activate(el) {
     const m = meta(el);
     const existing = polls()[m.id];
@@ -144,7 +147,7 @@
     const body = {
       question: m.question, options: m.options, n: m.options.length, type: m.type, state: st,
       quiz: !!m.quiz, points: m.points || 1, time: m.time || 0, speed: !!m.speed, min: m.min === undefined ? null : m.min,
-      correct: st === 'closed' ? correctValue(m) : null,
+      correct: st === 'closed' && mayReveal(el) ? correctValue(m) : null,
     };
     if (st === 'open') body.opened = { '.sv': 'timestamp' };
     await write('PATCH', `/polls/${encodeURIComponent(m.id)}`, body);
@@ -162,7 +165,7 @@
   }
   async function setState(el, st) {
     const m = meta(el);
-    const body = { state: st, correct: st === 'closed' ? correctValue(m) : null };
+    const body = { state: st, correct: st === 'closed' && mayReveal(el) ? correctValue(m) : null };
     if (st === 'open') body.opened = { '.sv': 'timestamp' };
     await write('PATCH', `/polls/${encodeURIComponent(m.id)}`, body);
     if (st === 'open') await syncClock(m.id);
@@ -384,7 +387,8 @@
       const votes = poll && poll.votes ? Object.values(poll.votes) : [];
       const chart = isResults ? el : el.querySelector('.poll-chart');
       const st = poll ? poll.state : null;
-      const hidden = !isResults && el.dataset.results === 'hidden' && st === 'open';
+      const waiting = !isResults && !mayReveal(el);
+      const hidden = !isResults && ((el.dataset.results === 'hidden' && st === 'open') || waiting);
       const correct = poll && poll.quiz && st === 'closed' && poll.correct !== undefined && poll.correct !== null ? poll.correct : null;
       if (chart) {
         chart.innerHTML = hidden ? counter(votes.length)
@@ -433,7 +437,19 @@
     if (p && cfg.closeOnLeave) await setState(p, 'closed');
     const c = pollIn(cur);
     state.current = c;
-    if (c) await activate(c);
+    if (c) {
+      const step = c.querySelector('.poll-reveal-step');
+      if (step) c.dataset.revealed = step.classList.contains('visible') ? '1' : '';
+      await activate(c);
+    }
+  }
+  /* The first "next" on a reveal="click" slide shows its empty fragment: close the poll
+   * (if the timer has not already done so), write the correct answer and show the chart. */
+  function onFragment(frag, shown) {
+    if (!frag.classList.contains('poll-reveal-step')) return;
+    const el = frag.closest('.quarto-poll'); if (!el) return;
+    el.dataset.revealed = shown ? '1' : '';
+    if (shown) setState(el, 'closed').then(render); else render();
   }
 
   function init() {
@@ -445,6 +461,8 @@
     listen();
     signIn().catch((e) => toast(e.message, 20000)).then(() => {
       Reveal.on('slidechanged', (e) => onSlide(e.currentSlide, e.previousSlide));
+      Reveal.on('fragmentshown', (e) => onFragment(e.fragment, true));
+      Reveal.on('fragmenthidden', (e) => onFragment(e.fragment, false));
       onSlide(Reveal.getCurrentSlide(), null);
     });
     setInterval(tick, 250);

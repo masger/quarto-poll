@@ -153,7 +153,7 @@ async function main() {
     await fetch(`${NODE_DB}/pub/test/active.json`, { method: 'PUT', body: '"quiz1"' });
     r = await run(AUD, [
       { wait: 2000 },
-      { eval: `document.getElementById('nf') ? 'name form' : 'no name form'` },
+      { eval: `document.getElementById('nf') ? 'name form:' + document.getElementById('ni').value : 'no name form'` },
       { eval: `document.getElementById('ni').value='Carla'; document.getElementById('nf').requestSubmit(); 'ok'` }, { wait: 1000 },
       { eval: `document.querySelectorAll('button[data-i]')[1].click(); 'ok'` }, { wait: 1000 },
       { eval: `document.getElementById('toast').textContent` },
@@ -171,7 +171,7 @@ async function main() {
       { eval: `document.getElementById('sendr').click(); 'ok'` }, { wait: 1000 },
       { eval: `fetch('${DB}/pub/test/polls/raekke/votes.json').then(r=>r.json()).then(j=>Object.values(j).pop())` },
     ], Object.assign({ mobile: true }, opts));
-    check('audience: name form for quiz', v(r, 0), 'name form');
+    check('audience: name form for quiz, filled with a suggested name', v(r, 0), (x) => /^name form:.+/.test(x));
     check('audience: vote saved', v(r, 3), 'Dit svar er registreret');
     check('audience: verdict', v(r, 5), 'Rigtigt! +2 point');
     check('audience: own score listed', v(r, 6), (l) => l.some((x) => /Carla2 point/.test(x)));
